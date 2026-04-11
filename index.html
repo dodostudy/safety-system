@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>안전관리 통합 시스템</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/print.css">
+  <style>
+    [x-cloak] { display: none !important; }
+    .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 700; }
+    .step-done { background: #dcfce7 !important; border-color: #16a34a !important; }
+    .step-active { background: #dbeafe !important; border-color: #2563eb !important; }
+    .risk-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .table-input { width: 100%; border: none; outline: none; padding: 4px; background: transparent; font-size: 13px; }
+    .table-input:focus { background: #eff6ff; }
+    .sidebar-item { cursor: pointer; padding: 10px 16px; border-radius: 8px; transition: all 0.15s; }
+    .sidebar-item:hover { background: #f1f5f9; }
+    .sidebar-item.active { background: #dbeafe; color: #1d4ed8; font-weight: 600; }
+    .mode-tab-active { color: #2563eb; border-bottom: 3px solid #2563eb; background: #eff6ff; }
+    .sidebar-item.mode-hidden { display: none !important; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; display: flex; align-items: center; justify-content: center; }
+    .modal-content { background: #fff; border-radius: 12px; padding: 24px; max-width: 800px; width: 95%; max-height: 85vh; overflow-y: auto; }
+    .checklist-item label { cursor: pointer; }
+    .checklist-item input:checked + span { text-decoration: line-through; color: #9ca3af; }
+    @media print { .sidebar, .no-print { display: none !important; } .main-content { margin-left: 0 !important; } }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+<!-- ============================== 사이드바 ============================== -->
+<div id="sidebar" class="no-print fixed left-0 top-0 bottom-0 w-60 bg-white border-r border-gray-200 z-40 flex flex-col">
+  <div class="p-4 border-b border-gray-200">
+    <h1 class="text-lg font-bold text-blue-700">안전관리 통합 시스템</h1>
+    <p class="text-xs text-gray-400 mt-1">한 번 입력, 전체 반영</p>
+  </div>
+  <!-- 모드 탭 선택 -->
+  <div class="flex border-b border-gray-200">
+    <button id="mode-btn-plan" onclick="switchMode('plan')" class="flex-1 py-3 text-sm font-semibold text-center transition-colors mode-tab-active">안전관리계획서</button>
+    <button id="mode-btn-risk" onclick="switchMode('risk')" class="flex-1 py-3 text-sm font-semibold text-center transition-colors text-gray-400 hover:text-gray-600">위험성평가</button>
+  </div>
+  <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+    <div class="text-xs text-gray-400 font-bold px-3 py-2 mt-1">입력</div>
+    <div class="sidebar-item" onclick="navigate('step1')" data-nav="step1" data-mode="all">STEP 1. 프로젝트 기본정보</div>
+    <div class="sidebar-item" onclick="navigate('step2')" data-nav="step2" data-mode="plan">STEP 2. 조직/인원 등록</div>
+    <div class="sidebar-item" onclick="navigate('step3')" data-nav="step3" data-mode="all">STEP 3. 공정(작업) 등록</div>
+    <div class="sidebar-item" onclick="navigate('step4')" data-nav="step4" data-mode="all">STEP 4. 위험성평가(JSA)</div>
+    <div class="text-xs text-gray-400 font-bold px-3 py-2 mt-3">출력</div>
+    <div class="sidebar-item" onclick="navigate('print-risk')" data-nav="print-risk" data-mode="all">위험성평가표 출력</div>
+    <div class="sidebar-item" onclick="navigate('print-tbm')" data-nav="print-tbm" data-mode="all">TBM 일지 출력</div>
+    <div class="sidebar-item" onclick="navigate('print-plan')" data-nav="print-plan" data-mode="plan">안전관리계획서 출력</div>
+    <div class="text-xs text-gray-400 font-bold px-3 py-2 mt-3">도구</div>
+    <div class="sidebar-item" onclick="navigate('sif-search')" data-nav="sif-search" data-mode="all">SIF DB 검색</div>
+    <div class="sidebar-item" onclick="navigate('settings')" data-nav="settings" data-mode="all">설정/백업</div>
+  </nav>
+  <div class="p-3 border-t border-gray-200 text-xs text-gray-400">
+    v1.0 | 데이터는 브라우저에 저장됩니다
+  </div>
+</div>
+
+<!-- ============================== 메인 영역 ============================== -->
+<div id="app" class="ml-60 min-h-screen main-content">
+
+  <!-- ======== STEP 1: 프로젝트 기본정보 ======== -->
+  <section id="page-step1" class="page hidden p-6">
+    <div class="max-w-4xl mx-auto">
+      <div class="flex items-center gap-3 mb-6">
+        <span class="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm">1</span>
+        <h2 class="text-xl font-bold">프로젝트 기본정보</h2>
+        <span class="text-sm text-gray-400">표지, 공사개요, 안전관리비에 자동 반영</span>
+      </div>
+      <div class="bg-white rounded-xl shadow p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="col-span-2">
+            <label class="block text-sm font-semibold mb-1">공사명 <span class="text-red-500">*</span></label>
+            <input id="pj-name" class="w-full border rounded-lg px-3 py-2" placeholder="예: 분당발전본부 제1호기 발전기 정비편의시설 설치공사">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">발주처</label>
+            <input id="pj-owner" class="w-full border rounded-lg px-3 py-2" placeholder="예: 분당발전본부">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">발주처 부서</label>
+            <input id="pj-owner-dept" class="w-full border rounded-lg px-3 py-2" placeholder="예: 정비처">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">도급업체</label>
+            <input id="pj-contractor" class="w-full border rounded-lg px-3 py-2" placeholder="예: 대한설비건설(주)">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">공사기간 (시작)</label>
+            <input id="pj-start" type="date" class="w-full border rounded-lg px-3 py-2">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">공사기간 (종료)</label>
+            <input id="pj-end" type="date" class="w-full border rounded-lg px-3 py-2">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">공사일수</label>
+            <input id="pj-days" class="w-full border rounded-lg px-3 py-2 bg-gray-50" readonly>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">도급금액 (VAT 포함)</label>
+            <input id="pj-amount" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+          </div>
+        </div>
+
+        <div class="border-t pt-4 mt-4">
+          <h3 class="font-semibold mb-3">안전관리비 산출 (자동 계산)</h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm mb-1">재료비 (지입)</label>
+              <input id="pj-mat1" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+            </div>
+            <div>
+              <label class="block text-sm mb-1">재료비 (사급/관급)</label>
+              <input id="pj-mat2" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+            </div>
+            <div>
+              <label class="block text-sm mb-1">직접노무비</label>
+              <input id="pj-labor1" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+            </div>
+            <div>
+              <label class="block text-sm mb-1">간접노무비</label>
+              <input id="pj-labor2" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+            </div>
+          </div>
+          <div class="mt-3 p-3 bg-blue-50 rounded-lg flex items-center justify-between">
+            <span class="font-semibold">계상된 안전관리비</span>
+            <span id="pj-safety-cost" class="text-xl font-bold text-blue-700">0 원</span>
+          </div>
+        </div>
+
+        <div class="border-t pt-4 mt-4">
+          <div class="grid grid-cols-1 gap-4">
+            <div>
+              <label class="block text-sm font-semibold mb-1">공사목적</label>
+              <textarea id="pj-purpose" class="w-full border rounded-lg px-3 py-2" rows="2" placeholder="공사의 목적을 간략히 기술"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">작업장소</label>
+              <input id="pj-location" class="w-full border rounded-lg px-3 py-2" placeholder="예: 분당발전본부 제1호기 3F 터빈층 및 4F 발전기층">
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">관련설비</label>
+              <input id="pj-facility" class="w-full border rounded-lg px-3 py-2" placeholder="예: 제1호기 발전기, 터빈, 환기설비, 배관설비">
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">안전보건 목표</label>
+              <input id="pj-safety-goal" class="w-full border rounded-lg px-3 py-2" placeholder="예: 무사고·무재해 달성">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-4">
+          <button onclick="saveStep1(); navigate(currentMode==='risk'?'step3':'step2')" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">저장 후 다음 단계 →</button>
+        </div>
+      </div>
+
+      <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm">
+        <strong>자동 반영 위치:</strong> 안전관리계획서 표지, 2장 공사개요, 3장 안전관리비, 착공전 회의록, 위험성평가표 헤더, TBM 일지 헤더, 교육일지 헤더
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== STEP 2: 조직/인원 등록 ======== -->
+  <section id="page-step2" class="page hidden p-6">
+    <div class="max-w-5xl mx-auto">
+      <div class="flex items-center gap-3 mb-6">
+        <span class="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm">2</span>
+        <h2 class="text-xl font-bold">조직 / 인원 등록</h2>
+        <span class="text-sm text-gray-400">조직도, TBM 참석자, 교육일지에 자동 반영</span>
+      </div>
+      <div class="bg-white rounded-xl shadow p-6">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left w-32">역할</th>
+                <th class="px-3 py-2 text-left w-28">성명</th>
+                <th class="px-3 py-2 text-left w-28">직책</th>
+                <th class="px-3 py-2 text-left w-36">연락처</th>
+                <th class="px-3 py-2 text-left">소속</th>
+                <th class="px-3 py-2 w-16"></th>
+              </tr>
+            </thead>
+            <tbody id="person-table-body"></tbody>
+          </table>
+        </div>
+        <button onclick="addPersonRow()" class="mt-3 text-blue-600 hover:text-blue-800 text-sm font-semibold">+ 인원 추가</button>
+        <div class="flex justify-between pt-4 mt-4 border-t">
+          <button onclick="navigate('step1')" class="text-gray-500 hover:text-gray-700 px-4 py-2">← 이전</button>
+          <button onclick="saveStep2(); navigate('step3')" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">저장 후 다음 단계 →</button>
+        </div>
+      </div>
+      <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm">
+        <strong>자동 반영 위치:</strong> 안전관리계획서 4장 조직도, 5장 비상체계, 5-1장 사고보고체계도, 표지 작성자/검토자/승인자, TBM 참석자, 착공전 회의록, 교육일지
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== STEP 3: 공정(작업) 등록 ======== -->
+  <section id="page-step3" class="page hidden p-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-center gap-3 mb-6">
+        <span class="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm">3</span>
+        <h2 class="text-xl font-bold">공정(작업) 등록</h2>
+        <span class="text-sm text-gray-400">공정표, 안전시설물, 보호구, 위험성평가에 자동 반영</span>
+      </div>
+      <div class="bg-white rounded-xl shadow p-6">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-2 py-2 text-left w-20">공정No</th>
+                <th class="px-2 py-2 text-left w-36">작업명</th>
+                <th class="px-2 py-2 text-left">작업내용</th>
+                <th class="px-2 py-2 text-left w-28">작업장소</th>
+                <th class="px-2 py-2 text-left w-24">시작일</th>
+                <th class="px-2 py-2 text-left w-24">종료일</th>
+                <th class="px-2 py-2 text-left w-16">인원</th>
+                <th class="px-2 py-2 text-left w-28">투입장비</th>
+                <th class="px-2 py-2 text-left w-28">보호구</th>
+                <th class="px-2 py-2 text-left w-40">안전허가유형</th>
+                <th class="px-2 py-2 w-16"></th>
+              </tr>
+            </thead>
+            <tbody id="work-table-body"></tbody>
+          </table>
+        </div>
+        <button onclick="addWorkRow()" class="mt-3 text-blue-600 hover:text-blue-800 text-sm font-semibold">+ 공정 추가</button>
+        <div class="flex justify-between pt-4 mt-4 border-t">
+          <button onclick="navigate(currentMode==='risk'?'step1':'step2')" class="text-gray-500 hover:text-gray-700 px-4 py-2">← 이전</button>
+          <button onclick="saveStep3(); navigate('step4')" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">저장 후 다음 단계 →</button>
+        </div>
+      </div>
+      <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm">
+        <strong>자동 반영 위치:</strong> 안전관리계획서 11장 공정표, 8장 안전시설물, 9장 보호구, 13장 유해위험기계, 위험성평가표 Table 1, TBM 작업 선택
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== STEP 4: 위험성평가(JSA) ======== -->
+  <section id="page-step4" class="page hidden p-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-center gap-3 mb-6">
+        <span class="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm">4</span>
+        <h2 class="text-xl font-bold">위험성평가 (JSA)</h2>
+        <span class="text-sm text-gray-400">위험성평가표, TBM 위험예지활동, 교육일지에 자동 반영</span>
+      </div>
+
+      <div class="bg-white rounded-xl shadow p-6 mb-4">
+        <div class="flex items-center gap-4 mb-4">
+          <label class="font-semibold">공정 선택:</label>
+          <select id="risk-work-select" class="border rounded-lg px-3 py-2 flex-1" onchange="loadRiskForWork()">
+            <option value="">-- 공정을 선택하세요 --</option>
+          </select>
+          <button onclick="showSIFModal()" class="bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-amber-600">SIF DB 추천</button>
+        </div>
+
+        <div id="sif-recommend" class="hidden mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+          <h4 class="font-bold text-red-700 mb-2">SIF DB 사고사례 추천</h4>
+          <div id="sif-recommend-content" class="text-sm space-y-2"></div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-2 py-2 w-20">공정No</th>
+                <th class="px-2 py-2 text-left w-28">작업단계</th>
+                <th class="px-2 py-2 text-left">유해/위험요인</th>
+                <th class="px-2 py-2 text-left">안전조치사항</th>
+                <th class="px-2 py-2 w-14">가능성</th>
+                <th class="px-2 py-2 w-14">중대성</th>
+                <th class="px-2 py-2 w-14">위험도</th>
+                <th class="px-2 py-2 w-14">가능성</th>
+                <th class="px-2 py-2 w-14">중대성</th>
+                <th class="px-2 py-2 w-14">위험도</th>
+                <th class="px-2 py-2 w-12"></th>
+              </tr>
+              <tr class="bg-gray-100 text-xs">
+                <th colspan="4"></th>
+                <th colspan="3" class="text-center text-red-600">개선 전</th>
+                <th colspan="3" class="text-center text-blue-600">개선 후</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="risk-table-body"></tbody>
+          </table>
+        </div>
+        <button onclick="addRiskRow()" class="mt-3 text-blue-600 hover:text-blue-800 text-sm font-semibold">+ 위험요인 추가</button>
+        <div class="flex justify-between pt-4 mt-4 border-t">
+          <button onclick="navigate('step3')" class="text-gray-500 hover:text-gray-700 px-4 py-2">← 이전</button>
+          <button onclick="saveStep4()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">저장 완료</button>
+        </div>
+      </div>
+
+      <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm">
+        <strong>자동 반영 위치:</strong> 위험성평가표 Table 2 전체, 안전관리계획서 12장, TBM 위험예지활동 (체크 선택), TBM One Point, 특별교육일지
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== 위험성평가표 출력 ======== -->
+  <section id="page-print-risk" class="page hidden p-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex items-center justify-between mb-6 no-print">
+        <h2 class="text-xl font-bold">위험성평가표 출력</h2>
+        <button onclick="window.print()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">인쇄</button>
+      </div>
+      <div id="print-risk-content" class="preview-page landscape"></div>
+    </div>
+  </section>
+
+  <!-- ======== TBM 일지 출력 ======== -->
+  <section id="page-print-tbm" class="page hidden p-6">
+    <div class="max-w-5xl mx-auto">
+      <div class="no-print mb-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-bold">TBM 일지 출력</h2>
+          <button onclick="window.print()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">인쇄</button>
+        </div>
+        <div class="bg-white rounded-xl shadow p-4 space-y-4">
+          <div class="grid grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm font-semibold mb-1">시행일</label>
+              <input id="tbm-date" type="date" class="w-full border rounded-lg px-3 py-2">
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">공정 선택</label>
+              <select id="tbm-work-select" class="w-full border rounded-lg px-3 py-2" onchange="loadTBMRisks()">
+                <option value="">-- 선택 --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">작업책임자(조장)</label>
+              <select id="tbm-leader" class="w-full border rounded-lg px-3 py-2"></select>
+            </div>
+          </div>
+
+          <!-- 위험성평가 항목 체크 선택 -->
+          <div id="tbm-risk-selector" class="hidden">
+            <h4 class="font-semibold mb-2">위험예지활동 항목 선택 (위험성평가에서 자동 로드)</h4>
+            <div class="flex gap-2 mb-2">
+              <button onclick="tbmSelectTop3()" class="text-xs bg-red-100 text-red-700 px-3 py-1 rounded-full hover:bg-red-200">위험도 상위 3건 자동 선택</button>
+              <button onclick="tbmSelectAll()" class="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full hover:bg-gray-200">전체 선택</button>
+              <button onclick="tbmDeselectAll()" class="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full hover:bg-gray-200">선택 해제</button>
+            </div>
+            <div id="tbm-risk-list" class="border rounded-lg overflow-hidden"></div>
+          </div>
+
+          <button onclick="renderTBMPreview()" class="bg-green-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-green-700 w-full">미리보기 생성</button>
+        </div>
+      </div>
+      <div id="print-tbm-content" class="preview-page"></div>
+    </div>
+  </section>
+
+  <!-- ======== 안전관리계획서 출력 ======== -->
+  <section id="page-print-plan" class="page hidden p-6">
+    <div class="max-w-5xl mx-auto">
+      <div class="flex items-center justify-between mb-6 no-print">
+        <h2 class="text-xl font-bold">안전관리계획서 출력</h2>
+        <button onclick="window.print()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">인쇄</button>
+      </div>
+      <div id="print-plan-content"></div>
+    </div>
+  </section>
+
+  <!-- ======== SIF DB 검색 ======== -->
+  <section id="page-sif-search" class="page hidden p-6">
+    <div class="max-w-6xl mx-auto">
+      <h2 class="text-xl font-bold mb-6">SIF DB 사고사례 검색</h2>
+      <div class="bg-white rounded-xl shadow p-6">
+        <div class="flex gap-3 mb-4">
+          <input id="sif-keyword" class="flex-1 border rounded-lg px-3 py-2" placeholder="기인물 또는 작업명 검색 (예: 비계, 철골, 용접...)">
+          <button onclick="searchSIF()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold">검색</button>
+        </div>
+        <div id="sif-results" class="space-y-3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== 설정 ======== -->
+  <section id="page-settings" class="page hidden p-6">
+    <div class="max-w-2xl mx-auto">
+      <h2 class="text-xl font-bold mb-6">설정 / 데이터 관리</h2>
+      <div class="space-y-4">
+        <div class="bg-white rounded-xl shadow p-6">
+          <h3 class="font-semibold mb-3">데이터 백업</h3>
+          <button onclick="exportData()" class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm">JSON 내보내기</button>
+        </div>
+        <div class="bg-white rounded-xl shadow p-6">
+          <h3 class="font-semibold mb-3">데이터 복원</h3>
+          <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="text-sm">
+        </div>
+        <div class="bg-white rounded-xl shadow p-6">
+          <h3 class="font-semibold mb-3 text-red-600">데이터 초기화</h3>
+          <button onclick="if(confirm('모든 데이터를 삭제합니다. 계속?')){Store.clearAll();location.reload();}" class="bg-red-600 text-white px-4 py-2 rounded-lg text-sm">전체 삭제</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================== SIF 모달 ============================== -->
+<div id="sif-modal" class="modal-overlay hidden">
+  <div class="modal-content">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-bold">SIF DB 사고사례 추천</h3>
+      <button onclick="closeSIFModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+    </div>
+    <input id="sif-modal-keyword" class="w-full border rounded-lg px-3 py-2 mb-3" placeholder="기인물 검색 (예: 비계, 사다리, 굴착기...)">
+    <button onclick="searchSIFModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm mb-4">검색</button>
+    <div id="sif-modal-results" class="space-y-2 max-h-96 overflow-y-auto"></div>
+    <div class="flex justify-end mt-4">
+      <button onclick="applySIFToRisk()" class="bg-green-600 text-white px-6 py-2 rounded-lg font-semibold">선택한 항목 위험성평가에 추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 스크립트 ============================== -->
+<script src="js/utils/format.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

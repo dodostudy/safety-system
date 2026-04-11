@@ -1,0 +1,183 @@
+/* ============================================================
+   print.css — A4 인쇄 전용 스타일
+   ============================================================ */
+
+@media print {
+  /* --- 기본 페이지 설정 --- */
+  @page {
+    size: A4 portrait;
+    margin: 15mm 12mm 15mm 12mm;
+  }
+  @page landscape {
+    size: A4 landscape;
+    margin: 12mm 15mm 12mm 15mm;
+  }
+
+  /* 인쇄 시 배경색 강제 출력 */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+    font-size: 10pt;
+    line-height: 1.5;
+    color: #000;
+    background: #fff;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* --- 화면 전용 UI 숨김 --- */
+  .no-print,
+  #sidebar,
+  .nav-area,
+  .btn-area,
+  .action-buttons,
+  button:not(.print-keep),
+  input:not(.print-keep),
+  select:not(.print-keep),
+  .tab-bar {
+    display: none !important;
+  }
+
+  /* --- 인쇄 전용 표시 --- */
+  .print-only {
+    display: block !important;
+  }
+
+  /* --- 페이지 분할 --- */
+  .page-break-before { page-break-before: always; }
+  .page-break-after { page-break-after: always; }
+  .no-break { page-break-inside: avoid; }
+
+  /* 테이블 헤더 매 페이지 반복 */
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+
+  /* --- 인쇄용 제목 크기 --- */
+  .print-title { font-size: 16pt; font-weight: bold; text-align: center; }
+  .print-subtitle { font-size: 13pt; font-weight: bold; }
+  .print-section { font-size: 11pt; font-weight: bold; }
+
+  /* --- 인쇄용 테이블 --- */
+  .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+  .print-table th,
+  .print-table td {
+    border: 1px solid #000;
+    padding: 2mm 3mm;
+    vertical-align: middle;
+  }
+  .print-table th {
+    background-color: #f0f0f0 !important;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  /* --- 결재란 --- */
+  .approval-box {
+    float: right;
+    border: 1px solid #000;
+    border-collapse: collapse;
+    margin-bottom: 5mm;
+  }
+  .approval-box td {
+    width: 20mm;
+    height: 12mm;
+    border: 1px solid #000;
+    text-align: center;
+    font-size: 9pt;
+    vertical-align: middle;
+  }
+  .approval-box .sign-cell {
+    height: 20mm;
+  }
+
+  /* --- 서명란 --- */
+  .signature-line {
+    display: inline-block;
+    width: 30mm;
+    border-bottom: 1px solid #000;
+    margin: 0 3mm;
+  }
+
+  /* --- 체크박스 인쇄 --- */
+  .print-checkbox::before {
+    content: '□';
+    font-size: 12pt;
+  }
+  .print-checkbox.checked::before {
+    content: '■';
+  }
+
+  /* --- 위험도 색상 (흑백 구분 가능하도록 패턴 추가) --- */
+  .risk-high { background-color: #fecaca !important; }
+  .risk-medium { background-color: #fef08a !important; }
+  .risk-low { background-color: #bbf7d0 !important; }
+  .risk-accept { background-color: #e0e7ff !important; }
+
+  /* --- 페이지 번호 (CSS counter) --- */
+  .print-page-number::after {
+    content: counter(page) " / " counter(pages);
+  }
+
+  /* --- 위험성평가표 가로 출력 --- */
+  .print-landscape {
+    page: landscape;
+  }
+
+  /* --- 인쇄 영역만 표시 --- */
+  #app {
+    padding: 0;
+    max-width: none;
+  }
+  .print-area {
+    display: block !important;
+  }
+
+  /* 브라우저 기본 머리글/바닥글 제거 (사용자 설정 필요) */
+  @page { margin-top: 10mm; margin-bottom: 10mm; }
+
+  /* 링크 URL 숨김 */
+  a[href]::after { content: none !important; }
+}
+
+/* ============================================================
+   화면에서의 미리보기 모드 (A4 비율)
+   ============================================================ */
+.preview-mode {
+  background: #e5e7eb;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.preview-page {
+  background: #fff;
+  width: 210mm;
+  min-height: 297mm;
+  padding: 15mm 12mm;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.preview-page.landscape {
+  width: 297mm;
+  min-height: 210mm;
+  padding: 12mm 15mm;
+}
+
+/* 미리보기 축소 모드 */
+.preview-scaled {
+  transform: scale(0.6);
+  transform-origin: top center;
+}
