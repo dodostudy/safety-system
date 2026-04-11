@@ -2,6 +2,33 @@
 // app.js — 메인 SPA 라우터 + 모든 모듈 통합
 // ============================================================
 
+// --- 모바일 사이드바 ---
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebar-overlay').classList.add('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+// --- PDF 다운로드 (html2pdf.js) ---
+function downloadPDF(elementId, filename, orientation) {
+  const el = document.getElementById(elementId);
+  if (!el || !el.innerHTML.trim()) { alert('출력할 내용이 없습니다.'); return; }
+  const project = Store.getProject();
+  const pdfName = (project.공사명 ? project.공사명 + '_' : '') + filename + '.pdf';
+  const opt = {
+    margin: orientation === 'landscape' ? [8, 10, 8, 10] : [10, 8, 10, 8],
+    filename: pdfName,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: orientation },
+    pagebreak: { mode: ['css', 'legacy'], avoid: ['.no-break'] },
+  };
+  html2pdf().set(opt).from(el).save();
+}
+
 // --- 현재 모드 ---
 let currentMode = 'plan'; // 'plan' | 'risk'
 
@@ -35,6 +62,18 @@ function switchMode(mode) {
 }
 
 // --- SPA 라우팅 ---
+const PAGE_TITLES = {
+  'step1': 'STEP 1. 기본정보',
+  'step2': 'STEP 2. 조직/인원',
+  'step3': 'STEP 3. 공정등록',
+  'step4': 'STEP 4. 위험성평가',
+  'print-risk': '위험성평가표',
+  'print-tbm': 'TBM 일지',
+  'print-plan': '안전관리계획서',
+  'sif-search': 'SIF DB 검색',
+  'settings': '설정',
+};
+
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
   const target = document.getElementById('page-' + page);
@@ -43,6 +82,11 @@ function navigate(page) {
   document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
   const nav = document.querySelector(`[data-nav="${page}"]`);
   if (nav) nav.classList.add('active');
+
+  // 모바일: 사이드바 닫기 + 페이지 제목 표시
+  closeSidebar();
+  const mTitle = document.getElementById('mobile-page-title');
+  if (mTitle) mTitle.textContent = PAGE_TITLES[page] || '';
 
   if (page === 'step1') loadStep1();
   if (page === 'step2') loadStep2();
