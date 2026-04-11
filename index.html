@@ -26,6 +26,15 @@
     .checklist-item input:checked + span { text-decoration: line-through; color: #9ca3af; }
     @media print { .sidebar, .no-print { display: none !important; } .main-content { margin-left: 0 !important; } }
 
+    /* 툴팁 */
+    .tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #cbd5e1; color: #fff; font-size: 10px; font-weight: bold; cursor: help; margin-left: 4px; vertical-align: middle; flex-shrink: 0; }
+    .tip:hover::after, .tip:focus::after { content: attr(data-tip); position: absolute; left: 50%; bottom: 130%; transform: translateX(-50%); background: #1e293b; color: #fff; font-size: 11px; font-weight: normal; padding: 6px 10px; border-radius: 6px; white-space: pre-line; width: max-content; max-width: 260px; z-index: 99; line-height: 1.4; pointer-events: none; }
+    .tip:hover::before, .tip:focus::before { content: ''; position: absolute; left: 50%; bottom: 110%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #1e293b; z-index: 99; }
+    @media (max-width: 768px) {
+      .tip:hover::after, .tip:focus::after { left: 0; transform: none; max-width: 200px; }
+      .tip:hover::before, .tip:focus::before { left: 8px; transform: none; }
+    }
+
     /* 모바일 반응형 */
     .mobile-header { display: none; }
     .sidebar-overlay { display: none; }
@@ -90,6 +99,16 @@
 <!-- ============================== 메인 영역 ============================== -->
 <div id="app" class="ml-60 min-h-screen main-content">
 
+  <!-- ====== 샘플데이터 배너 ====== -->
+  <div id="sample-banner" class="no-print sticky top-0 z-20 bg-gradient-to-r from-indigo-50 to-blue-50 border-b border-indigo-200 px-4 py-2 flex items-center justify-between flex-wrap gap-2">
+    <span class="text-sm text-indigo-700">체험용 샘플데이터로 입력/출력을 미리 확인해보세요</span>
+    <div class="flex gap-2">
+      <button onclick="loadSamplePlan()" class="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700 font-semibold">안전관리계획서 샘플</button>
+      <button onclick="loadSampleRisk()" class="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 font-semibold">위험성평가 샘플</button>
+      <button onclick="clearSampleData()" class="text-xs bg-gray-400 text-white px-3 py-1.5 rounded-lg hover:bg-gray-500 font-semibold">샘플 지우기</button>
+    </div>
+  </div>
+
   <!-- ======== STEP 1: 프로젝트 기본정보 ======== -->
   <section id="page-step1" class="page hidden p-6">
     <div class="max-w-4xl mx-auto">
@@ -101,57 +120,57 @@
       <div class="bg-white rounded-xl shadow p-6 space-y-4">
         <div class="grid grid-cols-2 gap-4">
           <div class="col-span-2">
-            <label class="block text-sm font-semibold mb-1">공사명 <span class="text-red-500">*</span></label>
-            <input id="pj-name" class="w-full border rounded-lg px-3 py-2" placeholder="예: 분당발전본부 제1호기 발전기 정비편의시설 설치공사">
+            <label class="block text-sm font-semibold mb-1">공사명 <span class="text-red-500">*</span><span class="tip" data-tip="계약서상의 정식 공사명을 입력합니다. 모든 서식의 제목과 헤더에 자동 반영됩니다." tabindex="0">?</span></label>
+            <input id="pj-name" class="w-full border rounded-lg px-3 py-2" placeholder="예: ○○발전본부 제1호기 정비편의시설 설치공사">
           </div>
           <div>
-            <label class="block text-sm font-semibold mb-1">발주처</label>
-            <input id="pj-owner" class="w-full border rounded-lg px-3 py-2" placeholder="예: 분당발전본부">
+            <label class="block text-sm font-semibold mb-1">발주처<span class="tip" data-tip="공사를 발주한 기관/회사명입니다. 계약서, 표지, 위험성평가표 헤더에 반영됩니다." tabindex="0">?</span></label>
+            <input id="pj-owner" class="w-full border rounded-lg px-3 py-2" placeholder="예: 한국남동발전(주)">
           </div>
           <div>
-            <label class="block text-sm font-semibold mb-1">발주처 부서</label>
-            <input id="pj-owner-dept" class="w-full border rounded-lg px-3 py-2" placeholder="예: 정비처">
+            <label class="block text-sm font-semibold mb-1">발주처 부서<span class="tip" data-tip="발주처 내 담당 부서명입니다. 공문 수신처, 보고체계에 사용됩니다." tabindex="0">?</span></label>
+            <input id="pj-owner-dept" class="w-full border rounded-lg px-3 py-2" placeholder="예: 분당발전본부 정비처">
           </div>
           <div>
-            <label class="block text-sm font-semibold mb-1">도급업체</label>
+            <label class="block text-sm font-semibold mb-1">도급업체<span class="tip" data-tip="실제 공사를 수행하는 시공사(도급사)명입니다. 표지, 조직도, TBM 헤더에 반영됩니다." tabindex="0">?</span></label>
             <input id="pj-contractor" class="w-full border rounded-lg px-3 py-2" placeholder="예: 대한설비건설(주)">
           </div>
           <div>
-            <label class="block text-sm font-semibold mb-1">공사기간 (시작)</label>
+            <label class="block text-sm font-semibold mb-1">공사기간 (시작)<span class="tip" data-tip="계약서상 공사 착공일입니다. 공정표와 안전관리계획서에 반영됩니다." tabindex="0">?</span></label>
             <input id="pj-start" type="date" class="w-full border rounded-lg px-3 py-2">
           </div>
           <div>
-            <label class="block text-sm font-semibold mb-1">공사기간 (종료)</label>
+            <label class="block text-sm font-semibold mb-1">공사기간 (종료)<span class="tip" data-tip="계약서상 공사 준공(완료) 예정일입니다." tabindex="0">?</span></label>
             <input id="pj-end" type="date" class="w-full border rounded-lg px-3 py-2">
           </div>
           <div>
-            <label class="block text-sm font-semibold mb-1">공사일수</label>
+            <label class="block text-sm font-semibold mb-1">공사일수<span class="tip" data-tip="시작일~종료일 기준으로 자동 계산됩니다. (달력일수)" tabindex="0">?</span></label>
             <input id="pj-days" class="w-full border rounded-lg px-3 py-2 bg-gray-50" readonly>
           </div>
           <div>
-            <label class="block text-sm font-semibold mb-1">도급금액 (VAT 포함)</label>
-            <input id="pj-amount" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+            <label class="block text-sm font-semibold mb-1">도급금액 (VAT 포함)<span class="tip" data-tip="부가세 포함 총 계약금액(원)입니다. 안전관리계획서 공사개요에 반영됩니다." tabindex="0">?</span></label>
+            <input id="pj-amount" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="예: 198000000">
           </div>
         </div>
 
         <div class="border-t pt-4 mt-4">
-          <h3 class="font-semibold mb-3">안전관리비 산출 (자동 계산)</h3>
+          <h3 class="font-semibold mb-3">안전관리비 산출 (자동 계산)<span class="tip" data-tip="건설업 안전관리비 계상기준에 따라 (재료비+직접노무비)×요율로 자동 산출됩니다. 금액 구간별 요율이 다르게 적용됩니다." tabindex="0">?</span></h3>
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-sm mb-1">재료비 (지입)</label>
-              <input id="pj-mat1" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+              <label class="block text-sm mb-1">재료비 (지입)<span class="tip" data-tip="시공사가 직접 구매하는 재료비입니다. 안전관리비 산출 대상에 포함됩니다." tabindex="0">?</span></label>
+              <input id="pj-mat1" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="예: 45000000">
             </div>
             <div>
-              <label class="block text-sm mb-1">재료비 (사급/관급)</label>
-              <input id="pj-mat2" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+              <label class="block text-sm mb-1">재료비 (사급/관급)<span class="tip" data-tip="발주처가 지급하는 재료비입니다. 안전관리비 산출 시 별도 요율이 적용됩니다." tabindex="0">?</span></label>
+              <input id="pj-mat2" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="예: 32000000">
             </div>
             <div>
-              <label class="block text-sm mb-1">직접노무비</label>
-              <input id="pj-labor1" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+              <label class="block text-sm mb-1">직접노무비<span class="tip" data-tip="현장 작업자에게 직접 지급되는 인건비입니다. 안전관리비 산출의 핵심 항목입니다." tabindex="0">?</span></label>
+              <input id="pj-labor1" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="예: 78000000">
             </div>
             <div>
-              <label class="block text-sm mb-1">간접노무비</label>
-              <input id="pj-labor2" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="0">
+              <label class="block text-sm mb-1">간접노무비<span class="tip" data-tip="현장관리, 사무직 등 간접 인건비입니다. 안전관리비 산출에는 직접 포함되지 않습니다." tabindex="0">?</span></label>
+              <input id="pj-labor2" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="예: 15600000">
             </div>
           </div>
           <div class="mt-3 p-3 bg-blue-50 rounded-lg flex items-center justify-between">
@@ -163,20 +182,20 @@
         <div class="border-t pt-4 mt-4">
           <div class="grid grid-cols-1 gap-4">
             <div>
-              <label class="block text-sm font-semibold mb-1">공사목적</label>
-              <textarea id="pj-purpose" class="w-full border rounded-lg px-3 py-2" rows="2" placeholder="공사의 목적을 간략히 기술"></textarea>
+              <label class="block text-sm font-semibold mb-1">공사목적<span class="tip" data-tip="이 공사를 왜 수행하는지 간략히 기술합니다. 안전관리계획서 2장 공사개요에 반영됩니다." tabindex="0">?</span></label>
+              <textarea id="pj-purpose" class="w-full border rounded-lg px-3 py-2" rows="2" placeholder="예: 제1호기 발전기 정비 시 작업자 편의 및 안전성 향상을 위한 정비편의시설 설치"></textarea>
             </div>
             <div>
-              <label class="block text-sm font-semibold mb-1">작업장소</label>
-              <input id="pj-location" class="w-full border rounded-lg px-3 py-2" placeholder="예: 분당발전본부 제1호기 3F 터빈층 및 4F 발전기층">
+              <label class="block text-sm font-semibold mb-1">작업장소<span class="tip" data-tip="공사가 이루어지는 구체적 위치입니다. 위험성평가표, TBM 일지에 반영됩니다." tabindex="0">?</span></label>
+              <input id="pj-location" class="w-full border rounded-lg px-3 py-2" placeholder="예: ○○발전본부 제1호기 3F 터빈층 및 4F 발전기층">
             </div>
             <div>
-              <label class="block text-sm font-semibold mb-1">관련설비</label>
-              <input id="pj-facility" class="w-full border rounded-lg px-3 py-2" placeholder="예: 제1호기 발전기, 터빈, 환기설비, 배관설비">
+              <label class="block text-sm font-semibold mb-1">관련설비<span class="tip" data-tip="공사와 관련된 주요 설비를 나열합니다. 안전관리계획서의 유해위험기계 목록에 참고됩니다." tabindex="0">?</span></label>
+              <input id="pj-facility" class="w-full border rounded-lg px-3 py-2" placeholder="예: 발전기, 터빈, 환기설비, 배관설비, 전기배전반">
             </div>
             <div>
-              <label class="block text-sm font-semibold mb-1">안전보건 목표</label>
-              <input id="pj-safety-goal" class="w-full border rounded-lg px-3 py-2" placeholder="예: 무사고·무재해 달성">
+              <label class="block text-sm font-semibold mb-1">안전보건 목표<span class="tip" data-tip="이 공사의 안전보건 목표를 설정합니다. 안전관리계획서 표지 및 1장에 반영됩니다." tabindex="0">?</span></label>
+              <input id="pj-safety-goal" class="w-full border rounded-lg px-3 py-2" placeholder="예: 무사고·무재해 달성 및 안전작업문화 정착">
             </div>
           </div>
         </div>
@@ -205,7 +224,7 @@
           <table class="w-full text-sm">
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-3 py-2 text-left w-32">역할</th>
+                <th class="px-3 py-2 text-left w-32">역할<span class="tip" data-tip="현장대리인: 현장 총괄&#10;안전관리자: 안전 업무 전담&#10;관리감독자: 공정별 작업 지휘&#10;공사감독원: 발주처측 감독관&#10;작업자: 현장 투입 기능공" tabindex="0">?</span></th>
                 <th class="px-3 py-2 text-left w-28">성명</th>
                 <th class="px-3 py-2 text-left w-28">직책</th>
                 <th class="px-3 py-2 text-left w-36">연락처</th>
@@ -241,16 +260,16 @@
           <table class="w-full text-sm">
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-2 py-2 text-left w-20">공정No</th>
-                <th class="px-2 py-2 text-left w-36">작업명</th>
-                <th class="px-2 py-2 text-left">작업내용</th>
+                <th class="px-2 py-2 text-left w-20">공정No<span class="tip" data-tip="공정 순번입니다. 1.0, 2.0 형식으로 입력하세요. 위험성평가표 공정번호에 연동됩니다." tabindex="0">?</span></th>
+                <th class="px-2 py-2 text-left w-36">작업명<span class="tip" data-tip="해당 공정의 대표 작업명입니다. 예: 비계 설치, 철골 용접, 전기배선 공사 등" tabindex="0">?</span></th>
+                <th class="px-2 py-2 text-left">작업내용<span class="tip" data-tip="작업의 구체적인 내용과 범위를 기술합니다." tabindex="0">?</span></th>
                 <th class="px-2 py-2 text-left w-28">작업장소</th>
                 <th class="px-2 py-2 text-left w-24">시작일</th>
                 <th class="px-2 py-2 text-left w-24">종료일</th>
                 <th class="px-2 py-2 text-left w-16">인원</th>
-                <th class="px-2 py-2 text-left w-28">투입장비</th>
-                <th class="px-2 py-2 text-left w-28">보호구</th>
-                <th class="px-2 py-2 text-left w-40">안전허가유형</th>
+                <th class="px-2 py-2 text-left w-28">투입장비<span class="tip" data-tip="이 공정에 사용되는 장비를 입력합니다. 예: 아크용접기, 크레인, 전동드릴 등" tabindex="0">?</span></th>
+                <th class="px-2 py-2 text-left w-28">보호구<span class="tip" data-tip="작업 시 필요한 개인보호구입니다. 예: 안전모, 안전대, 안전화, 보안경 등" tabindex="0">?</span></th>
+                <th class="px-2 py-2 text-left w-40">안전허가유형<span class="tip" data-tip="이 작업에 필요한 안전작업허가서 종류를 선택합니다. 복수 선택 가능합니다." tabindex="0">?</span></th>
                 <th class="px-2 py-2 w-16"></th>
               </tr>
             </thead>
@@ -297,11 +316,11 @@
             <thead class="bg-gray-50">
               <tr>
                 <th class="px-2 py-2 w-20">공정No</th>
-                <th class="px-2 py-2 text-left w-28">작업단계</th>
-                <th class="px-2 py-2 text-left">유해/위험요인</th>
-                <th class="px-2 py-2 text-left">안전조치사항</th>
-                <th class="px-2 py-2 w-14">가능성</th>
-                <th class="px-2 py-2 w-14">중대성</th>
+                <th class="px-2 py-2 text-left w-28">작업단계<span class="tip" data-tip="하나의 공정을 세부 단계로 나눕니다. 예: 자재 반입 → 조립 → 볼트 체결" tabindex="0">?</span></th>
+                <th class="px-2 py-2 text-left">유해/위험요인<span class="tip" data-tip="해당 작업단계에서 발생 가능한 위험요인입니다. 예: 추락, 감전, 화재, 질식 등" tabindex="0">?</span></th>
+                <th class="px-2 py-2 text-left">안전조치사항<span class="tip" data-tip="위험요인을 제거/감소시키기 위한 구체적 대책입니다. 예: 안전대 착용, 소화기 비치 등" tabindex="0">?</span></th>
+                <th class="px-2 py-2 w-14">가능성<span class="tip" data-tip="사고 발생 가능성 (1~5)&#10;1: 거의 없음&#10;2: 가끔&#10;3: 보통&#10;4: 자주&#10;5: 매우 높음" tabindex="0">?</span></th>
+                <th class="px-2 py-2 w-14">중대성<span class="tip" data-tip="사고 발생 시 피해 심각도 (1~5)&#10;1: 경미&#10;2: 경상&#10;3: 중상&#10;4: 중대재해&#10;5: 사망" tabindex="0">?</span></th>
                 <th class="px-2 py-2 w-14">위험도</th>
                 <th class="px-2 py-2 w-14">가능성</th>
                 <th class="px-2 py-2 w-14">중대성</th>
